@@ -23,6 +23,12 @@ client.connect().then(() =>  console.log("Connected to redis"))
 
 app.use("/api/user",userRouter)
 
+app.use((err, req, res, next) => {
+    const status = res.statusCode >= 400 ? res.statusCode : 500;
+    res.status(status).json({
+        message: err.message || "Internal Server Error"
+    });
+});
 
 app.listen(port, () => {
     console.log("Server running on port: ", port)

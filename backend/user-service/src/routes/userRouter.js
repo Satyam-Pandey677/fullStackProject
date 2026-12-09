@@ -5,6 +5,7 @@ import { isAdmin, isAuth } from "../middleware/isAuth.js";
 const router = Router();
 
 router.route("/send-otp").post(sendOtp)
+router.route("/resend-otp").post(sendOtp)
 router.route("/verify").post(verifyOtp)
 router.route("/me").get(isAuth, profile)
 router.route("/profile/:id").get(isAuth, userById)

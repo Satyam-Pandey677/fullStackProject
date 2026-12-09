@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { CATEGORY } from "../model/categoryModel.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
@@ -28,22 +29,23 @@ export const createCategory = asyncHandler(async (req, res) => {
 })
 
 
-export const fetchCategories = asyncHandler(async(req, res) =>{
+export const fetchCategories = asyncHandler(async (req, res) => {
     const categories = await CATEGORY.find().select("_id name");
 
-    if(!categories){
-        throw new Error(400, "Something went wrong")
-    }
-
-    return res.status(200)
-    .json({
-        message:"Fetched All Categorieds",
+    return res.status(200).json({
+        message: "Fetched All Categories",
         categories
     })
 })
 
 export const deleteCategory = asyncHandler(async (req, res) => {
     const { id } = req.params
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            message: "Valid category id is required"
+        })
+    }
 
     const category = await CATEGORY.findByIdAndDelete(id)
 

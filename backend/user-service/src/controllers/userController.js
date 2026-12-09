@@ -1,5 +1,6 @@
 
 import crypto from "crypto";
+import mongoose from "mongoose";
 import { client } from "../index.js";
 import jwt from "jsonwebtoken"
 import { USER } from "../models/UserModel.js";
@@ -126,94 +127,83 @@ export const verifyOtp = asyncHandler(async (req, res) => {
     });
 });
 
-export const profile = async( req, res) => {
-    try {
-        const user = req.user;
-        
-        if(!user){
-            res.status(400)
-            throw new Error("User Not authorized")
-        }
-        return res.status(200)
-        .json({
-            message:"Your Profile",
-            user
-        })
-    } catch (error) {
-        throw new Error("User not login",error)
-    }
-}
+export const profile = asyncHandler(async (req, res) => {
+    const user = req.user;
 
-export const userById = asyncHandler(async (req, res) =>  {
-    const {id} = req.params;
-
-    if(!id){
-        throw new Error ("Id is required");
+    if (!user) {
+        return res.status(401).json({
+            message: "User not authorized"
+        });
     }
 
-    const user = await USER.findById(id);
-    
-    if(!user) {
-        res.status(404)
-        throw new Error("Some thing went Wrong");
-    }
-
-    return res.status(201)
-    .json({
-        message:"User By Id",
+    return res.status(200).json({
+        message: "Your Profile",
         user
-    })
-    
-})
+    });
+});
 
-export const updateProfile = async (req, res) => {
-    try {
-        const {name, phone}  = req.body;   
-        const id = req.user._id;
+export const userById = asyncHandler(async (req, res) => {
+    const { id } = req.params;
 
-        console.log(name, phone)
-
-        if(!id){
-            throw new Error("Please send Id")
-        }
-
-        const user = await USER.findByIdAndUpdate(id,{
-            name:name,
-            phone:phone
-        })
-
-        if(!user){
-            res.status(404)
-            throw new Error("User not found")
-        }
-
-        return res.status(200).json({
-            message:"profile updated",
-            user
-        })
-    } catch (error) {
-        throw new Error("Something went wrong: ", error)
+    if (!id || !mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            message: "Valid user id is required"
+        });
     }
-}
 
-export const getAllUser  =async(req, res) => {
-    try {
-        const users = await USER.find({});
+    const user = await USER.findById(id).select("-__v");
 
-        if(!users) {
-            res.status(400)
-            throw new Error("Users not found ", error)
-        }
-
-        return res.status(200)
-        .json({
-            message:"All Users Fetched",
-            users
-        })
-    } catch (error) {
-        res.status(500)
-        throw new Error("Something went wrong", error)
+    if (!user) {
+        return res.status(404).json({
+            message: "User not found"
+        });
     }
-}
+
+    return res.status(200).json({
+        message: "User By Id",
+        user
+    });
+});
+
+export const updateProfile = asyncHandler(async (req, res) => {
+    const { name, phone } = req.body;
+    const id = req.user?._id;
+
+    if (!id) {
+        return res.status(401).json({
+            message: "User not authorized"
+        });
+    }
+
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (phone !== undefined) updates.phone = phone;
+
+    const user = await USER.findByIdAndUpdate(
+        id,
+        updates,
+        { new: true, runValidators: true }
+    ).select("-__v");
+
+    if (!user) {
+        return res.status(404).json({
+            message: "User not found"
+        });
+    }
+
+    return res.status(200).json({
+        message: "profile updated",
+        user
+    });
+});
+
+export const getAllUser = asyncHandler(async (req, res) => {
+    const users = await USER.find({}).select("-__v");
+
+    return res.status(200).json({
+        message: "All Users Fetched",
+        users
+    });
+});
 
 
