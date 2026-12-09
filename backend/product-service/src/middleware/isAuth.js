@@ -1,31 +1,28 @@
 import jwt from "jsonwebtoken"
 
-export const isAuth = async(req, res,next) => {
+export const isAuth = async (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ message: "Not authorized, no token" });
+    }
 
-    let token;
-    if(req.headers.authorization && req.headers.authorization.startsWith("Bearer")){
-        try {
-            token  = req.headers.authorization.split(" ")[1]
-            const decode = jwt.verify(token, process.env.JWT_SECRET)
-            req.user = decode.user
-            next()
-        } catch (error) {
-             res.status(400)
-            throw new Error("Not Authorized, token failed")
+    try {
+        const token = authHeader.split(" ")[1];
+        const decode = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decode.user;
+        if (!req.user) {
+            return res.status(401).json({ message: "Not authorized, invalid token payload" });
         }
+        next();
+    } catch {
+        return res.status(401).json({ message: "Not authorized, token failed" });
     }
-
-    if(!token){
-        res.status(401);
-        throw new Error("NOt authorized, no token")
-    }
-
 }
 
 export const isAdmin = (req, res, next) => {
-     if(!req.user.isAdmin){
+    if (!req.user?.isAdmin) {
         return res.status(403).json({
-            message:"user not Admin"
+            message: "user not Admin"
         })
     }
     next()

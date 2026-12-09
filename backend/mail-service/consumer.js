@@ -14,75 +14,46 @@ export const startSendMSGnConsumer = async() => {
 
         const channel = await connection.createChannel();
 
-
-        // This OTP mail service
-
-        const queueName = "send-otp";
-
-        await channel.assertQueue(queueName, {durable:true});
-
-        console.log("✅ Mail service consumer started, listening for otp emails")
-
-        channel.consume(queueName, async(msg) => {
-            try {
-                const {to, subject, body} = JSON.parse(msg.content.toString());
-
-                console.log(process.env.PASSWORD)
-                console.log(process.env.USER)
-                const transporter = nodemailer.createTransport({
-                    host:"smtp.gmail.com",
-                    port:465,
-                    auth:{
-                        user:process.env.USER,
-                        pass:process.env.PASSWORD
-                    }
-                });
-
-                await transporter.sendMail({
-                    from:"BidIt",
-                    to,
-                    subject,
-                    text:body
-                })
-
-                console.log(`OTP mail sent to ${to}`);
-                channel.ack(msg)
-            } catch (error) {
-                console.log("Failed to send Message", error)
+        const transporter = nodemailer.createTransport({
+            host: "smtp.gmail.com",
+            port: 465,
+            secure: true,
+            auth: {
+                user: process.env.USER,
+                pass: process.env.PASSWORD
             }
-        })
+        });
 
-        // This is Content Message service
+        const consumeEmailQueue = async (queueName, label) => {
+            await channel.assertQueue(queueName, { durable: true });
 
-        const msgQueueName = "welcome-queue"
-        await channel.assertQueue(msgQueueName, {durable:true});
+            channel.consume(queueName, async (msg) => {
+                if (!msg) return;
 
-        channel.consume(msgQueueName, async(msg) => {
-            try {
-                const {to, subject, body} = JSON.parse(msg.content.toString());
+                try {
+                    const { to, subject, body } = JSON.parse(msg.content.toString());
 
-                const transporter = nodemailer.createTransport({
-                    host:"smtp.gmail.com",
-                    port:465,
-                    auth:{
-                        user:process.env.USER,
-                        pass:process.env.PASSWORD
-                    }
-                });
+                    await transporter.sendMail({
+                        from: "BidIt",
+                        to,
+                        subject,
+                        text: body
+                    });
 
-                await transporter.sendMail({
-                    from:"BidIt",
-                    to,
-                    subject,
-                    text:body
-                })
+                    console.log(`${label} mail sent to ${to}`);
+                    channel.ack(msg);
+                } catch (error) {
+                    console.log(`Failed to send ${label} message`, error.message);
+                    // Discard malformed or permanently failing messages instead of blocking the queue
+                    channel.nack(msg, false, false);
+                }
+            });
+        };
 
-                console.log(`OTP mail sent to ${to}`);
-                channel.ack(msg)
-            } catch (error) {
-                console.log("Failed to send Message", error)
-            }
-        })
+        await consumeEmailQueue("send-otp", "OTP");
+        console.log("✅ Mail service consumer started, listening for otp emails");
+
+        await consumeEmailQueue("welcome-queue", "Notification");
     } catch (error) {
         console.log("Failed to start rabbitmq consumer", error)
     }
