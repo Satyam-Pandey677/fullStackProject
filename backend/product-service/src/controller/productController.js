@@ -8,6 +8,7 @@ import { uploadOnCloudinary } from "../middleware/multer.js";
 import { publishToQueue } from "../config/rabbitmq.js";
 import { client } from "../index.js";
 import { getUserById } from "../config/userService.js";
+import console from "console";
 
 const invalidateProductsCache = async () => {
     const keys = await client.keys("products:*");
@@ -158,6 +159,8 @@ const GetAllProduct = asyncHandler(async (req, res) => {
         .lean();
 
     await client.setEx(cacheKey, 3600, JSON.stringify(products));
+
+    console.log(products)
 
     return res.status(200).json({
         message: "Fetching All Products",

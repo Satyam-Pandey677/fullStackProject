@@ -4,9 +4,16 @@ import userRouter from "./routes/userRouter.js";
 import {createClient} from "redis"
 import { connectRabbitMQ } from "./config/rabbitmq.js";
 import cors from "cors"
+import dns from "dns"
 
 const app = express();
 const port = process.env.PORT
+
+
+dns.setServers([
+    '1.1.1.1',
+    '8.8.8.8'
+])
 
 app.use(express.json());
 app.use(cors())

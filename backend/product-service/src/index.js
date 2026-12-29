@@ -10,6 +10,12 @@ import categoryRouter from "./router/categoryRouter.js"
 import http from "http"
 import { Server } from "socket.io";
 import { app, restoreLiveAuctionTimers, server } from "./config/socket.js";
+import dns from "dns"
+
+dns.setServers([
+    '1.1.1.1',
+    '8.8.8.8'
+])
 
 
 const port = process.env.PORT
