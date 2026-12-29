@@ -54,7 +54,6 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     (async() => {
 
       const token = Cookies.get("token")
-      console.log(product)
 
       if(product.status == "pending" || product.status == "live"){
         return

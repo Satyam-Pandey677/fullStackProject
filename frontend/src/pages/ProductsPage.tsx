@@ -56,8 +56,7 @@ const ProductsPage = () => {
         }
 
         const data = await response.json();
-        setProducts(data?.products || []);
-        console.log(products);
+        setProducts(data?.products ?? []);
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : "An error occurred");
@@ -73,14 +72,10 @@ const ProductsPage = () => {
   // Filter products based on search and category
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
-
-      if(!searchValue.trim()){
-          setProducts([]);
-          return;
-      }
+      const normalizedSearch = searchValue.trim().toLowerCase();
       const matchesSearch =
-        searchValue.trim() === "" ||
-        product.name.toLowerCase().includes(searchValue.toLowerCase());
+        normalizedSearch === "" ||
+        product.name.toLowerCase().includes(normalizedSearch);
       const matchesCategory =
         selectedCategory === "All" ||
         product.category.name === selectedCategory;
